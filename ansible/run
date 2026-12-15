@@ -1,0 +1,13 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+# Avoid macOS proxy discovery and unified logging in forked workers.
+if [ "$(uname -s)" = Darwin ]; then
+  export no_proxy="${no_proxy:-${NO_PROXY:-localhost,127.0.0.1}}"
+  export OS_ACTIVITY_MODE=disable
+fi
+case "${1:-}" in
+  ansible|ansible-inventory|ansible-playbook) ;;
+  *) echo "Usage: ./run {ansible|ansible-inventory|ansible-playbook} [args...]" >&2; exit 2 ;;
+esac
+exec ".venv/bin/$@"

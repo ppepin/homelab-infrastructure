@@ -1,0 +1,16 @@
+.terraform/
+.terragrunt-cache/
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+crash.*.log
+*.tfvars
+*.tfvars.json
+
+.DS_Store
+.venv/
+__pycache__/
+.env
+*.pem
+*.retry

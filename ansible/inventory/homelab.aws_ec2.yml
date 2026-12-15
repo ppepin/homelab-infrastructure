@@ -1,0 +1,14 @@
+plugin: amazon.aws.aws_ec2
+profile: homelab-dev
+use_deprecated_tags: false
+regions:
+  - us-east-1
+filters:
+  instance-state-name: running
+  tag:Project: homelab
+  tag:Name: homelab-dev-ec2
+  tag:ManagedBy: OpenTofu
+hostnames:
+  - instance-id
+groups:
+  homelab: "true"

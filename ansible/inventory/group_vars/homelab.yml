@@ -1,0 +1,5 @@
+ansible_connection: amazon.aws.aws_ssm
+ansible_aws_ssm_region: us-east-1
+ansible_aws_ssm_bucket_name: example-homelab-ansible-123456789012
+ansible_aws_ssm_profile: homelab-dev
+ansible_python_interpreter: /usr/bin/python3
