@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+tofu fmt -recursive -check -diff modules
+terragrunt hcl fmt --check --diff --working-dir live
+export TF_PLUGIN_CACHE_DIR="$work/plugins"
+mkdir "$TF_PLUGIN_CACHE_DIR"
+for unit in live/dev/*/terragrunt.hcl; do
+  dir=$(dirname "$unit")
+  source_path=$(awk '$1 == "source" && $2 == "=" {gsub(/"/,"",$3); print $3}' "$unit")
+  [[ "$source_path" == ../../../modules/* ]]
+  target="$work/$(basename "$dir")"
+  mkdir "$target"
+  cp "$dir/$source_path/"*.tf "$dir/.terraform.lock.hcl" "$target/"
+  tofu -chdir="$target" init -backend=false -input=false -lockfile=readonly
+  tofu -chdir="$target" validate
+done
+cd ansible
+export ANSIBLE_LOCAL_TEMP="$work/tmp"
+printf '[homelab]\nlocalhost ansible_connection=local\n' > "$work/inventory"
+sh -n run
+.venv/bin/python -c 'import ast, pathlib; ast.parse(pathlib.Path("verify-tunnel").read_text())'
+./run ansible-playbook -i "$work/inventory" --syntax-check playbooks/*.yml

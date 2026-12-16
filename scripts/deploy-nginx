@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+fail() { echo "$*" >&2; exit 1; }
+repo=ppepin/homelab-infrastructure
+[[ -z "$(git status --porcelain)" ]] || fail "Commit or stash local changes first."
+sha=$(git rev-parse HEAD)
+remote=$(gh api "repos/$repo/commits/main" --jq .sha)
+[[ "$remote" == "$sha" ]] || fail "Check out the current GitHub main commit."
+result=$(gh api "repos/$repo/actions/workflows/ci.yml/runs?branch=main&event=push&head_sha=$sha&per_page=1" \
+  --jq '.workflow_runs[0].conclusion')
+[[ "$result" == success ]] || fail "No successful push CI run for $sha on main."
+export AWS_PROFILE=homelab-dev AWS_REGION=us-east-1 AWS_PAGER=''
+account=$(aws sts get-caller-identity --query Account --output text)
+[[ "$account" == 123456789012 ]] || fail "Unexpected AWS account."
+cd ansible
+instance=$(./run ansible-inventory --list | .venv/bin/python -c '
+import json, re, sys
+hosts = json.load(sys.stdin).get("homelab", {}).get("hosts", [])
+if len(hosts) != 1 or not re.fullmatch(r"i-[0-9a-f]{17}", hosts[0]):
+    sys.exit("Expected one running homelab instance.")
+print(hosts[0])
+')
+echo "Deploying $sha to $instance"
+./run ansible-playbook --limit "$instance" playbooks/nginx.yml
+./verify-tunnel "$instance"
