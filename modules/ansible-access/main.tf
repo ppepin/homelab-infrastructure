@@ -11,9 +11,17 @@ terraform {
   }
 }
 
+variable "account_id" {
+  type = string
+}
+
 provider "aws" {
   region              = "us-east-1"
-  allowed_account_ids = ["123456789012"]
+  allowed_account_ids = [var.account_id]
+}
+
+variable "transfer_bucket" {
+  type = string
 }
 
 variable "ec2_role_name" {
@@ -21,7 +29,7 @@ variable "ec2_role_name" {
 }
 
 resource "aws_s3_bucket" "ansible" {
-  bucket = "example-homelab-ansible-123456789012"
+  bucket = var.transfer_bucket
 
   tags = {
     Name      = "homelab-ansible-transfer"

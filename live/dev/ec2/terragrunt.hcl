@@ -1,5 +1,6 @@
 include "root" {
-  path = find_in_parent_folders("root.hcl")
+  expose = true
+  path   = find_in_parent_folders("root.hcl")
 }
 
 terraform {
@@ -13,6 +14,6 @@ dependency "vpc" {
 inputs = {
   vpc_id        = dependency.vpc.outputs.vpc_id
   subnet_id     = dependency.vpc.outputs.public_subnet_id
-  ami_id        = "ami-00000000000000000"
+  ami_id        = include.root.locals.settings.ami_id
   instance_type = "t4g.nano"
 }

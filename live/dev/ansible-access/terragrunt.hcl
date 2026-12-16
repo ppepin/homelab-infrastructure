@@ -1,5 +1,6 @@
 include "root" {
-  path = find_in_parent_folders("root.hcl")
+  expose = true
+  path   = find_in_parent_folders("root.hcl")
 }
 
 terraform {
@@ -11,5 +12,6 @@ dependency "ec2" {
 }
 
 inputs = {
-  ec2_role_name = dependency.ec2.outputs.iam_role_name
+  transfer_bucket = include.root.locals.settings.transfer_bucket
+  ec2_role_name   = dependency.ec2.outputs.iam_role_name
 }

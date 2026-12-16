@@ -2,7 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 fail() { echo "$*" >&2; exit 1; }
-repo=ppepin/homelab-infrastructure
+repo=$(gh repo view --json nameWithOwner --jq .nameWithOwner)
 [[ -z "$(git status --porcelain)" ]] || fail "Commit or stash local changes first."
 sha=$(git rev-parse HEAD)
 remote=$(gh api "repos/$repo/commits/main" --jq .sha)
@@ -12,7 +12,8 @@ result=$(gh api "repos/$repo/actions/workflows/ci.yml/runs?branch=main&event=pus
 [[ "$result" == success ]] || fail "No successful push CI run for $sha on main."
 export AWS_PROFILE=homelab-dev AWS_REGION=us-east-1 AWS_PAGER=''
 account=$(aws sts get-caller-identity --query Account --output text)
-[[ "$account" == 123456789012 ]] || fail "Unexpected AWS account."
+expected=$(ansible/.venv/bin/python -c 'import json; print(json.load(open("homelab.local.json"))["account_id"])')
+[[ "$account" == "$expected" ]] || fail "Unexpected AWS account."
 cd ansible
 instance=$(./run ansible-inventory --list | .venv/bin/python -c '
 import json, re, sys

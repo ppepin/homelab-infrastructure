@@ -14,3 +14,9 @@ __pycache__/
 .env
 *.pem
 *.retry
+/homelab.local.json
+.env.*
+*.bundle
+*.tfplan.*
+*.key
+.aws/
