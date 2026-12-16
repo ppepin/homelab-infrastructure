@@ -79,3 +79,7 @@ The Docker role checks RPMs before invoking DNF. When packages are missing, it u
 ## Release after CI
 
 From the repository root, authenticate GitHub CLI and refresh AWS SSO. Run `./scripts/deploy-nginx` from a clean checkout. It checks the current GitHub main commit, its latest push CI result, the AWS account and a single inventory target before deploying and verifying the tunnel. This is a manual local check. Direct Ansible commands bypass it. GitHub Actions never applies infrastructure changes.
+
+## Contributing
+
+Use a [branch and pull request](CONTRIBUTING.md). GitHub requires the branch to be up to date and the `validate` check to pass before merging into `main`.
