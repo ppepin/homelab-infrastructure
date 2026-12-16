@@ -39,5 +39,6 @@ jobs:
       - name: Install Ansible
         run: |
           python -m venv ansible/.venv
-          ansible/.venv/bin/python -m pip install -r ansible/requirements.txt
+          # Remove this CI-only constraint when ansible-core stops importing deprecated DSA types.
+          ansible/.venv/bin/python -m pip install -r ansible/requirements.txt 'cryptography~=50.0.2'
       - run: ./scripts/check
