@@ -1,0 +1,3 @@
+---
+nginx_image: nginx:stable-alpine
+nginx_host_port: 8080

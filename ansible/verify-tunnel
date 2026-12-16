@@ -1,0 +1,42 @@
+#!/usr/bin/env python3
+"""Check the default Nginx endpoint over a short-lived Session Manager tunnel."""
+import argparse
+import os
+import signal
+import subprocess
+import tempfile
+import time
+import urllib.request
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("instance", help="Instance ID from ./run ansible-inventory --graph")
+args = parser.parse_args()
+client = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+command = [
+    "aws", "ssm", "start-session", "--profile", "homelab-dev", "--region", "us-east-1",
+    "--target", args.instance, "--document-name", "AWS-StartPortForwardingSession",
+    "--parameters", '{"portNumber":["8080"],"localPortNumber":["18080"]}',
+]
+with tempfile.TemporaryFile() as log:
+    session = subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
+    try:
+        deadline = time.monotonic() + 30
+        while session.poll() is None and time.monotonic() < deadline:
+            if b"Port 18080 opened" in os.pread(log.fileno(), 16384, 0):
+                try:
+                    with client.open("http://127.0.0.1:18080/", timeout=3) as page:
+                        if page.status == 200 and b"Welcome to nginx!" in page.read():
+                            print("Nginx returned HTTP 200 through SSM")
+                            break
+                except OSError:
+                    pass
+            time.sleep(0.5)
+        else:
+            raise SystemExit("Tunnel check failed\n" + os.pread(log.fileno(), 16384, 0).decode(errors="replace"))
+    finally:
+        # Stop both the CLI and its Session Manager plugin.
+        try:
+            os.killpg(session.pid, signal.SIGTERM)
+        except ProcessLookupError:
+            pass
+        session.wait(timeout=10)

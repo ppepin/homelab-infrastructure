@@ -1,0 +1,8 @@
+---
+- name: Deploy loopback-only Nginx on the Docker host
+  hosts: homelab
+  become: true
+  gather_facts: false
+  roles:
+    - docker
+    - nginx

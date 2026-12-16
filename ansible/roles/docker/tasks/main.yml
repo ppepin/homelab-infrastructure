@@ -1,0 +1,24 @@
+---
+- name: Install Docker and the Python HTTP client on small hosts
+  ansible.builtin.include_role:
+    name: temporary_swap
+  vars:
+    temporary_swap_packages:
+      - docker
+      - python3-requests
+
+- name: Enable and start Docker
+  ansible.builtin.systemd_service:
+    name: docker
+    enabled: true
+    state: started
+
+- name: Verify Docker installation
+  ansible.builtin.command:
+    cmd: docker --version
+  register: docker_version
+  changed_when: false
+
+- name: Display Docker version
+  ansible.builtin.debug:
+    var: docker_version.stdout

@@ -1,0 +1,25 @@
+---
+- name: Run Nginx on the host loopback interface
+  community.docker.docker_container:
+    name: homelab-nginx
+    image: "{{ nginx_image }}"
+    pull: missing
+    state: started
+    restart_policy: unless-stopped
+    memory: 64M
+    published_ports:
+      - "127.0.0.1:{{ nginx_host_port }}:80"
+    log_driver: json-file
+    log_options:
+      max-size: 5m
+      max-file: "2"
+
+- name: Verify the Nginx welcome page
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ nginx_host_port }}/"
+    return_content: true
+    use_proxy: false
+  register: nginx_response
+  until: nginx_response.status == 200 and 'Welcome to nginx!' in nginx_response.content
+  retries: 10
+  delay: 2

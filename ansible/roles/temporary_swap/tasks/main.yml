@@ -1,0 +1,46 @@
+---
+- name: Check packages without loading DNF metadata
+  ansible.builtin.command:
+    argv: "{{ ['rpm', '-q'] + temporary_swap_packages }}"
+  register: package_status
+  changed_when: false
+  failed_when: package_status.rc not in [0, 1]
+  check_mode: false
+
+- name: Provide temporary disk swap during installation
+  when: package_status.rc == 1 and not ansible_check_mode
+  block:
+    - name: Reserve a private file on the root disk
+      ansible.builtin.tempfile:
+        path: /var/tmp
+        prefix: homelab-swap.
+      register: swap_file
+
+    - name: Allocate and activate 1 GiB of swap
+      ansible.builtin.command: "{{ item }}"
+      loop:
+        - "dd if=/dev/zero of={{ swap_file.path }} bs=1M count=1024 status=none"
+        - "mkswap {{ swap_file.path }}"
+        - "swapon {{ swap_file.path }}"
+
+    - name: Install missing packages
+      ansible.builtin.dnf:
+        name: "{{ temporary_swap_packages }}"
+        state: present
+  always:
+    - name: Clean up only this invocation's swap
+      when: swap_file.path is defined
+      block:
+        - name: List active swap devices
+          ansible.builtin.command: swapon --show=NAME --noheadings --raw
+          register: active_swap
+          changed_when: false
+
+        - name: Deactivate temporary swap before removal
+          ansible.builtin.command: "swapoff {{ swap_file.path }}"
+          when: swap_file.path in active_swap.stdout_lines
+
+        - name: Remove temporary file
+          ansible.builtin.file:
+            path: "{{ swap_file.path }}"
+            state: absent

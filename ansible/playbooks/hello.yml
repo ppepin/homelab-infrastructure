@@ -3,11 +3,5 @@
   hosts: homelab
   gather_facts: true
 
-  tasks:
-    - name: Display instance information
-      ansible.builtin.debug:
-        msg:
-          - "Hostname: {{ ansible_facts['hostname'] }}"
-          - "OS: {{ ansible_facts['distribution'] }} {{ ansible_facts['distribution_version'] }}"
-          - "Architecture: {{ ansible_facts['architecture'] }}"
-          - "Python: {{ ansible_facts['python_version'] }}"
+  roles:
+    - host_info
