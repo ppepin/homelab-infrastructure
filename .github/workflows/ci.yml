@@ -21,7 +21,7 @@ jobs:
           python-version: '3.13'
           cache: pip
           cache-dependency-path: ansible/requirements.txt
-      - uses: opentofu/setup-opentofu@9d84900f3238fab8cd84ce47d658d25dd008be2f # v1
+      - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2.0.2
         with:
           tofu_version: '1.13.11'
           tofu_wrapper: false
@@ -39,5 +39,6 @@ jobs:
       - name: Install Ansible
         run: |
           python -m venv ansible/.venv
-          ansible/.venv/bin/python -m pip install -r ansible/requirements.txt
+          # Remove this CI-only constraint when ansible-core stops importing deprecated DSA types.
+          ansible/.venv/bin/python -m pip install -r ansible/requirements.txt 'cryptography~=50.0.2'
       - run: ./scripts/check
